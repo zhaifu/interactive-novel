@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- interactive-widget=overlays-content: where the host honours it,
+         the keyboard overlays the page instead of resizing the layout
+         viewport, so no layout height changes and the story never
+         reflows or jumps; the composer alone is lifted above the
+         keyboard with a transform (client/src/viewport.ts). Where the
+         host ignores it and resizes instead, the CSS root height
+         follows 100dvh natively and the same code does nothing. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, interactive-widget=overlays-content" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Host chrome tinted with the exact --bg of each theme, so the
+         keyboard opening never reveals a foreign colour at an edge. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4ef" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1c1f1d" />
+    <!-- Theme background before any CSS/JS loads (values mirror --bg in
+         theme.css): the canvas is never the WebView's own white/black,
+         so neither load nor a keyboard resize can flash a foreign
+         colour for a frame. -->
+    <style>
+      html { background: #f6f4ef; }
+      @media (prefers-color-scheme: dark) { html { background: #1c1f1d; } }
+    </style>
+    <!-- Chosen theme before first paint (theme.ts stores the resolved
+         variables under jx-theme): a reopen never flashes the default
+         colours first. Nordic stores vars:null and the CSS above rules. -->
+    <script>
+      try {
+        var t = JSON.parse(localStorage.getItem("jx-theme") || "null");
+        if (!t) {
+          // 没存过选择：默认夜读护眼暗色，首帧就是暗灰绿暖底
+          document.documentElement.style.background = "#232823";
+          document.documentElement.style.colorScheme = "dark";
+        }
+        if (t && t.vars) {
+          var r = document.documentElement;
+          for (var k in t.vars) {
+            if (/^--[a-z-]+$/.test(k) && typeof t.vars[k] === "string" && t.vars[k].length < 200) {
+              r.style.setProperty(k, t.vars[k]);
+            }
+          }
+          if (t.scheme === "light" || t.scheme === "dark") r.style.colorScheme = t.scheme;
+          if (t.vars["--bg"]) r.style.background = t.vars["--bg"];
+        }
+      } catch (e) {}
+    </script>
+    <!-- Empty inline icon: stops the browser fetching /favicon.ico, which
+         lives outside the space's routes and fails auth. -->
+    <link rel="icon" href="data:," />
+    <title>交互式小说空间</title>
+    <script src="./src/main.tsx" type="module"></script>
+  </head>
+  <body>
+    <div
+      data-generated-space-root=""
+    ></div>
+  </body>
+</html>

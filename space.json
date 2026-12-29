@@ -1,0 +1,9 @@
+{
+  "description": "An interactive novel space for importing a novel, learning its world and characters, managing added characters and settings, and continuing the story through conversation in separate main-story and extension sections.",
+  "entry": "client/dist/index.html",
+  "managedCronJobs": [],
+  "name": "交互式小说空间",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "jiao-hu-shi-xiao-shuo-kong-jian"
+}

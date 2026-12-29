@@ -1,0 +1,377 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap');
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --font-story: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  /* 全站一套动效（2026-12-16 交互统一审计）：Tailwind 的 transition-*
+     工具类默认就是 280ms 滑行曲线（与侧栏/输入框同手感、无回弹），
+     组件里不再各写各的 duration。 */
+  --default-transition-duration: 280ms;
+  --default-transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* 北欧极简（Scandinavian Design）：桦木白底、亚麻侧栏、鼠尾草绿、陶土点缀。
+   细线代替厚边框，留白代替装饰，柔和圆角 + 轻量阴影。 */
+:root {
+  color-scheme: light dark;
+  --bg: #f6f4ef;
+  --sidebar: #efebe2;
+  --surface: #fdfcfa;
+  --text: #2e3330;
+  --dim: #646c65;
+  --border: #e3ded2;
+  --accent: #5f7161;
+  --accent-strong: #435447;
+  --on-accent: #f7f5f0;
+  --accent-soft: #e2e7de;
+  --clay: #be8660;
+  --danger: #a8442c;
+  /* 字压在危险色 / NTR 陶土色按钮上时的颜色，随主题走（theme.ts
+     按对比推导），不再写死白色——深色主题的浅陶土上白字读不清 */
+  --on-danger: #fdfcfa;
+  --vermilion: #9c5a38;
+  --on-vermilion: #fdfcfa;
+  --radius: 16px;
+  --shadow-soft: 0 1px 2px rgb(46 51 48 / 0.04), 0 8px 24px rgb(46 51 48 / 0.06);
+  /* Floating Composer: no border in any state, so its shadow alone
+     lifts the capsule off the background. */
+  --shadow-composer: 0 2px 6px rgb(46 51 48 / 0.06), 0 12px 32px rgb(46 51 48 / 0.1);
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--sidebar);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1f1d;
+    --sidebar: #171a18;
+    --surface: #242824;
+    --text: #e8e6df;
+    --dim: #a8afa5;
+    --border: #313631;
+    --accent: #93a894;
+    --accent-strong: #b7c8b4;
+    --on-accent: #1c1f1d;
+    --accent-soft: #2d362e;
+    --clay: #cf9a72;
+    --danger: #e08a6d;
+    --on-danger: #1f2320;
+    --vermilion: #cf9a72;
+    --on-vermilion: #1f2320;
+    --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.2), 0 8px 24px rgb(0 0 0 / 0.25);
+    --shadow-composer: 0 2px 6px rgb(0 0 0 / 0.28), 0 12px 32px rgb(0 0 0 / 0.38);
+  }
+}
+
+.font-story {
+  font-family: var(--font-story);
+}
+
+@layer base {
+  /* One background everywhere, no transition on it (2026-12-16
+     whole-page flash): html used to carry no background at all, so
+     a keyboard resize could expose the WebView's own canvas colour
+     for a frame. html, body, both roots and the app root are now
+     the exact same --bg in light and dark (color-scheme above and
+     in index.html agree), and index.html paints it inline before
+     this file even loads. overflow hidden + no overscroll: the app
+     scrolls only inside its own areas, so the browser never
+     auto-scrolls the whole page to reveal a focused input and then
+     snaps back. */
+  html, body {
+    background: var(--bg);
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  [data-generated-space-root], .hatch-space-root {
+    background: var(--bg);
+  }
+  body {
+    font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  /* No grey/blue tap flash over the touched area on Android —
+     on EVERY element, not just inherited from body: the body-only
+     rule still left the user seeing a highlight flash on the real
+     device, so nothing is left to inheritance or WebView defaults. */
+  *, *::before, *::after {
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* 全站按钮一套规范（2026-12-16 逐个审计后统一，别一个按钮一个样）：
+     热区下限 32px（独立按钮 min-h-9/11，32 只留给胶囊/芯片内嵌的）；
+     按压与悬停反馈用 SDK 基础层的 currentColor 染色（hover 9%、active
+     16%，即时不褪，触摸不粘悬停），组件不再自加 active 样式；状态
+     颜色过渡一律 280ms 滑行曲线；禁用一律 disabled:opacity-50（侧栏
+     隐藏时禁用但不降透明度，否则滑出途中变淡）；选中用 aria-pressed/
+     aria-current + 强调色；聚焦只有 :focus-visible 描边、点按无高亮
+     回闪。唯一例外是输入胶囊内部（下方钉死无反馈无过渡——用户实测
+     闪跳后定的，不许为了「统一」加回来）。 */
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2rem;
+  }
+  button {
+    /* 点按灵敏：manipulation 去掉双击缩放的等待判定，点一下
+       立刻响应；把手的 touch-none 工具类在 utilities 层，仍盖过它 */
+    touch-action: manipulation;
+    transition:
+      background-color 280ms var(--ease-glide),
+      border-color 280ms var(--ease-glide),
+      color 280ms var(--ease-glide),
+      box-shadow 280ms var(--ease-glide),
+      opacity 280ms var(--ease-glide);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Composer capsule: tapping or focusing it changes NOTHING visible
+   (2026-12-16 highlight flash). Unlayered on purpose, so these win
+   over the base :focus-visible outline and any utility. Every
+   state — hover, active, focus, focus-within, focus-visible — is
+   pinned to the exact resting values, with no transition that
+   could fade a colour in and back out. (Tailwind v4's hover:
+   variant already only applies on hover-capable devices, so touch
+   never gets a sticky hover; these rules close the rest.) The only
+   things a tap may add are the caret and the keyboard. */
+.composer-capsule,
+.composer-capsule:hover,
+.composer-capsule:active,
+.composer-capsule:focus,
+.composer-capsule:focus-within,
+.composer-capsule:focus-visible {
+  background: var(--surface);
+  border: none;
+  outline: none;
+  box-shadow: var(--shadow-composer);
+  transition: none;
+}
+.composer-capsule textarea,
+.composer-capsule textarea:hover,
+.composer-capsule textarea:active,
+.composer-capsule textarea:focus,
+.composer-capsule textarea:focus-visible {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  transition: none;
+  caret-color: var(--accent-strong);
+}
+.composer-capsule textarea::placeholder,
+.composer-capsule textarea:focus::placeholder {
+  color: var(--dim);
+  opacity: 1;
+}
+.composer-capsule textarea::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.composer-capsule textarea:-webkit-autofill,
+.composer-capsule textarea:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--accent-strong);
+}
+.composer-capsule button {
+  -webkit-appearance: none;
+  appearance: none;
+  /* No background/colour fade on the capsule's buttons either: the
+     global button transition would ease a press colour in and back
+     out, which reads as a flash. */
+  transition: none;
+}
+.composer-capsule button:active {
+  transform: none;
+  opacity: 1;
+  /* The SDK's base layer tints any :active button with a
+     currentColor background-image; inside the capsule no press
+     state may show at all (2026-12-16 tap-target audit). */
+  background-image: none;
+}
+
+/* Whole-page jump fix (2026-12-16, see viewport.ts for the full
+   audit). Unlayered on purpose: these must win over the SDK's
+   scroll-root rules and over Tailwind's layered utilities. */
+
+/* The SDK's outer root is position:fixed + overflow:auto, and this
+   app scrolls only inside its own areas — an outer scroller is
+   exactly what the browser auto-scrolls when an input takes focus,
+   jumping the whole page. There is no outer scroller now. */
+html [data-generated-space-root] {
+  overflow: hidden;
+}
+
+/* The app root fits the host's padding exactly: 100dvh minus the
+   same header and bottom bar .hatch-space-root pads by. (It used
+   to be a full h-dvh inside that padding, so the page was always
+   taller than the screen.) viewport.ts then freezes this measured
+   height in px, so a keyboard that resizes the window changes no
+   layout height at all. */
+.app-viewport {
+  height: calc(
+    100dvh - var(--header-height, 0px) -
+      max(var(--bottom-padding, 0px), var(--twsa-safe-area-inset-bottom, 0px))
+  );
+}
+
+/* Every input at 16px: below that, mobile browsers auto-zoom the
+   page on focus. The composer textarea already was 16px; the
+   panel search/note/branch inputs and the shared form inputs were
+   14px. One rule covers them all, present and future. */
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+
+/* The story area: no scroll anchoring (the browser must never
+   adjust the long text's scroll position on its own), a stable
+   scrollbar gutter (a scrollbar appearing must never narrow and
+   rewrap chapters of text), contained layout/paint, and no scroll
+   chaining to anything outside. */
+.message-area {
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  contain: layout paint;
+}
+
+/* 触屏滚动一滑就滚（2026-12-26，用户：滑动页面点了好几次才能
+   滑动）：所有竖滚容器明确 touch-action: pan-y，浏览器不等方向
+   判定、不等 JS，手指一动就原生滚动；横移仍送给 JS（左边缘
+   右滑返回）。overscroll contain 防滚到头把手势链给外层。
+   输入框除外：它内部的滚动/选字手势保持默认。 */
+.overflow-y-auto:not(textarea):not(input) {
+  touch-action: pan-y pinch-zoom;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+/* 输入胶囊的悬浮外层只占底部一条：外层与内层容器的空白
+   （胶囊上方的留白、面板与胶囊之间的间隙）不挡正文滚动，
+   只有可见的面板/药丸/胶囊本身接收触摸。 */
+.composer-block,
+.composer-block > div {
+  pointer-events: none;
+}
+.composer-block > div > * {
+  pointer-events: auto;
+}
+
+/* Long generated blocks off screen neither reflow nor repaint;
+   the inline contain-intrinsic-size (chat.tsx, estimated from the
+   text length, then remembered exactly once rendered) keeps the
+   scroll height honest. */
+.message-block {
+  content-visibility: auto;
+}
+
+/* Sidebar motion (2026-12-16, 侧边栏也加一下）: the same feel as the
+   composer's keyboard glide (viewport.ts) — starts gently, settles
+   exactly, never overshoots or bounces — as a 280ms CSS curve, so a
+   rapid second tap simply retargets the transition from wherever it
+   is instead of restarting or sticking. The nav stays in the flow
+   and its width is what animates, so the main content yields and
+   reclaims the space in the same frames, with no jump at either end.
+   The inner column animates on the identical curve and keeps its own
+   fixed width while hidden, so the bar slides in and out as one
+   piece instead of its icons being squeezed. Labels are absolutely
+   positioned, nowrap and always mounted: they only ever fade (and
+   drift a few px), never rewrap, never get crushed character by
+   character, and never pop in or out. Unlayered on purpose, so
+   these win over the base button transition; the reduced-motion
+   rule below still overrides the durations. */
+:root {
+  --ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
+}
+.sidebar-nav {
+  transition:
+    width 280ms var(--ease-glide),
+    border-color 280ms var(--ease-glide);
+}
+.sidebar-inner {
+  transition: width 280ms var(--ease-glide);
+}
+.sidebar-item {
+  transition:
+    height 280ms var(--ease-glide),
+    background-color 280ms var(--ease-glide),
+    color 280ms var(--ease-glide),
+    box-shadow 280ms var(--ease-glide);
+}
+.sidebar-item-icon {
+  transition: transform 280ms var(--ease-glide);
+}
+.sidebar-item-label {
+  opacity: 0;
+  transform: translate(-50%, 1px);
+  /* Leaving: gone well before the bar finishes narrowing. */
+  transition:
+    opacity 130ms ease-out,
+    transform 280ms var(--ease-glide);
+}
+.sidebar-item-label-shown {
+  opacity: 1;
+  transform: translate(-50%, 6px);
+  /* Arriving: a beat behind the widening bar, done with it. */
+  transition:
+    opacity 200ms ease-out 50ms,
+    transform 280ms var(--ease-glide);
+}
+
+/* 主题换色瞬间（theme.ts）：压住全部过渡，底色与按钮同帧变——点预设
+   不闪、拖色盘整页实时跟手；最后一次换色后 150ms 自动放开。 */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+/* 设置里的原生取色器：去掉浏览器外壳，只留一颗圆角色块。 */
+input[type="color"].theme-native {
+  -webkit-appearance: none;
+  appearance: none;
+  border: none;
+  padding: 0;
+  background: none;
+}
+input[type="color"].theme-native::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+input[type="color"].theme-native::-webkit-color-swatch {
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+}
+input[type="color"].theme-native::-moz-color-swatch {
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

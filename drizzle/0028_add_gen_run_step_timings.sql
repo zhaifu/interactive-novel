@@ -1,0 +1,1 @@
+ALTER TABLE gen_runs ADD COLUMN step_timings TEXT NOT NULL DEFAULT '';
